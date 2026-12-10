@@ -243,7 +243,7 @@
             (if (eq (sub-string (str-length ?number) (str-length ?number) ?number) ".") then
                (bind ?number (sub-string 1 (- (str-length ?number) 1) ?number))
             )
-         )
+         ) ; if (str-index "." ?number) then
          (bind ?text (str-cat ?sign ?number ?prefix ?unit))
       ) ; if (= ?value 0)
    ) ; if (numberp ?value)
