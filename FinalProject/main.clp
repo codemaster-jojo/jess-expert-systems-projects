@@ -66,6 +66,8 @@
 
 (do-backward-chaining lowPass)
 (do-backward-chaining highPass)
+(do-backward-chaining bandStop)
+(do-backward-chaining bandPass)
 (do-backward-chaining approximationType)
 (do-backward-chaining order)
 (do-backward-chaining cutoff)
@@ -76,7 +78,8 @@
 (do-backward-chaining gain)
 (do-backward-chaining calculateParts)
 (do-backward-chaining shape) ; either cascading or Sallen-Key
-
+(do-backward-chaining fewerThanThreeOpAmps)
+(do-backward-chaining wideStopBand)
 
 /*
 ** =================================================
@@ -112,6 +115,34 @@
    (assert (highPass ?ans))
 )
 
+(defrule needBandStop "checks if user wants a band-stop filter"
+   (need-bandStop ?)
+   (not (bandStop ?))
+=>
+   (bind ?ans (askYNU "Do you want your active filter to attenuate frequencies around a certain frequency and keep all others?"))
+   (assert (bandStop ?ans))
+)
+
+(defrule needFewerThanThreeOpAmps "checks if user has less than 3 op amps available"
+   (need-fewerThanThreeOpAmps ?)
+   (not (fewerThanThreeOpAmps ?))
+=>
+   (bind ?ans (askYNU "Are you willing to use three or more op-amps in your circuit?"))
+   (if (eq ?ans y) then ; flips the answer as that is what the rule/pattern is for
+      (bind ?ans n)
+   else
+      (bind ?ans y)
+   )
+   (assert (fewerThanThreeOpAmps ?ans))
+)
+
+(defrule needWideStopBand "chooses between parallel filters and the subtractive topology"
+   (need-wideStopBand ?)
+   (not (wideStopBand ?))
+=>
+   (bind ?ans (askYNU "Do you need a wide stopband with separately set lower and upper edges?"))
+   (assert (wideStopBand ?ans))
+)
 
 (defrule needApproximationType "checks if user wants a butterworth filter"
    (need-approximationType ?)
@@ -934,6 +965,41 @@
       (assert (done))
    ) ; if (and (neq ?resistance nil) (neq ?capacitance nil))
 ) ; defrule recommendSallenKeySecondOrderHighPass
+
+/*
+** These are the three supported band-stop topologies.
+*/
+(defrule recommendTwinT "recommends a twin-t notch band-stop filter"
+   (bandStop y)
+   (fewerThanThreeOpAmps y)
+=>
+   (print "The expert system does not support calculating RC values for this circuit, but the schematic is provided. " crlf)
+   (bind ?schematic (call CircuitGraphics drawActiveTwinTNotch))
+      (showSchematic ?schematic "Active Twin T Notch (Band-Stop Filter)")
+      (assert (done))
+)
+
+(defrule recommendParallelLPFHPF "recommends a band-stop filter by parallel low and high pass filter"
+   (bandStop y)
+   (fewerThanThreeOpAmps n)
+   (wideStopBand y)
+=>
+   (print "The expert system does not support calculating RC values for this circuit, but the schematic is provided. " crlf)
+   (bind ?schematic (call CircuitGraphics drawParallelLowHighPassBandStop))
+      (showSchematic ?schematic "Parallel LPF and HPF (Band-Stop Filter)")
+      (assert (done))
+)
+
+(defrule recommendInputMinusBandpass "recommends a band-stop filter by input minus band-pass"
+   (bandStop y)
+   (fewerThanThreeOpAmps n)
+   (wideStopBand n)
+=>
+   (print "The expert system does not support calculating RC values for this circuit, but the schematic is provided. " crlf)
+   (bind ?schematic (call CircuitGraphics drawInputMinusBandPassBandStop))
+      (showSchematic ?schematic "Input Minus Band-Pass (Band-Stop Filter)")
+      (assert (done))
+)
 
 /*
 ** These are the initial/ending rules for "I don't know" and the welcome message.

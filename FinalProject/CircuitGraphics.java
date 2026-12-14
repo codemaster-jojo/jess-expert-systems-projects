@@ -4,7 +4,7 @@
  * 
  * ChatGPT assisted in creating this helper file. It created the helper methods to draw wires, etc.
  * and I prompted it for assistance on how to write the functions that actually draw the circuit
- * schematics, but I wrote those circuit schematic drawing functions myself.
+ * schematics, feeding it images from my interview notes.
  * 
  * This file provides Java2D helpers for drawing common circuit schematic symbols and wires.
  * The methods will be called in the expert system/JESS code to construct the circuit diagram.
@@ -1477,26 +1477,12 @@ public final class CircuitGraphics
     * reference node to ground and RQ1 connects it to the follower output, so
     * the output feeds the reference node. The RQ1 wire hops over the twin-T
     * return wire. The notch frequency and Q formulas are printed below.
+    * Parts are named R, C, R/2, 2C, RQ1, and RQ2. No numeric values are drawn.
     *
-    * @param rLabel text drawn at both bottom resistors; must not be null
-    * @param cLabel text drawn at both top capacitors; must not be null
-    * @param rHalfLabel text drawn at the R/2 resistor; must not be null
-    * @param cDoubleLabel text drawn at the 2C capacitor; must not be null
-    * @param rq1Label text drawn at the output-side Q resistor; must not be null
-    * @param rq2Label text drawn at the ground-side Q resistor; must not be null
     * @return the finished schematic image
-    * @throws IllegalArgumentException if any label is null
     */
-   public static BufferedImage drawActiveTwinTNotch(String rLabel, String cLabel,
-      String rHalfLabel, String cDoubleLabel, String rq1Label, String rq2Label)
+   public static BufferedImage drawActiveTwinTNotch()
    {
-      if (rLabel == null || cLabel == null || rHalfLabel == null
-         || cDoubleLabel == null || rq1Label == null || rq2Label == null)
-      {
-         throw new IllegalArgumentException(
-            "Resistor and capacitor labels are required");
-      } // if (rLabel == null || cLabel == null || rHalfLabel == null ...)
-
       int upperOffset = (int) (FILTER_OP_AMP_HEIGHT * OP_AMP_UPPER_INPUT_RATIO);
       int lowerOffset = (int) (FILTER_OP_AMP_HEIGHT * OP_AMP_LOWER_INPUT_RATIO);
       int outputOffset = (int) (FILTER_OP_AMP_HEIGHT / HALF_TURN);
@@ -1581,23 +1567,21 @@ public final class CircuitGraphics
 
          writeText(graphics, FILTER_VIN_TEXT_X, FILTER_VIN_TEXT_Y, "Vin");
          writeText(graphics, TWIN_T_C1_X + FILTER_R_LABEL_DX,
-            FILTER_SIGNAL_Y - FILTER_LABEL_GAP, "C = " + cLabel);
+            FILTER_SIGNAL_Y - FILTER_LABEL_GAP, "C");
          writeText(graphics, TWIN_T_C2_X + FILTER_R_LABEL_DX,
-            FILTER_SIGNAL_Y - FILTER_LABEL_GAP, "C = " + cLabel);
+            FILTER_SIGNAL_Y - FILTER_LABEL_GAP, "C");
          writeText(graphics, TWIN_T_MID_X + FILTER_C_LABEL_GAP,
-            FILTER_SIGNAL_Y + RESISTOR_LENGTH / 2 + FILTER_VOUT_TEXT_DY,
-            "R/2 = " + rHalfLabel);
+            FILTER_SIGNAL_Y + RESISTOR_LENGTH / 2 + FILTER_VOUT_TEXT_DY, "R/2");
          writeText(graphics, TWIN_T_MID_X + FILTER_C_LABEL_GAP,
-            TWIN_T_REFERENCE_Y + CAPACITOR_LENGTH / 2 + FILTER_VOUT_TEXT_DY,
-            "2C = " + cDoubleLabel);
+            TWIN_T_REFERENCE_Y + CAPACITOR_LENGTH / 2 + FILTER_VOUT_TEXT_DY, "2C");
          writeText(graphics, TWIN_T_RQ2_X + FILTER_R_LABEL_DX,
-            TWIN_T_REFERENCE_Y - FILTER_LABEL_GAP, "RQ2 = " + rq2Label);
+            TWIN_T_REFERENCE_Y - FILTER_LABEL_GAP, "RQ2");
          writeText(graphics, TWIN_T_RQ1_X + FILTER_R_LABEL_DX,
-            TWIN_T_REFERENCE_Y - FILTER_LABEL_GAP, "RQ1 = " + rq1Label);
+            TWIN_T_REFERENCE_Y - FILTER_LABEL_GAP, "RQ1");
          writeText(graphics, TWIN_T_LEFT_R_X + FILTER_R_LABEL_DX,
-            TWIN_T_BOTTOM_Y - FILTER_LABEL_GAP, "R = " + rLabel);
+            TWIN_T_BOTTOM_Y - FILTER_LABEL_GAP, "R");
          writeText(graphics, TWIN_T_RIGHT_R_X + FILTER_R_LABEL_DX,
-            TWIN_T_BOTTOM_Y - FILTER_LABEL_GAP, "R = " + rLabel);
+            TWIN_T_BOTTOM_Y - FILTER_LABEL_GAP, "R");
          writeText(graphics, TWIN_T_OP_AMP_X + OP_AMP_NAME_DX,
             outputY + OP_AMP_NAME_DY, "U1");
          writeText(graphics, TWIN_T_VOUT_END_X + FILTER_VOUT_TEXT_GAP,
@@ -1611,32 +1595,19 @@ public final class CircuitGraphics
       } // finally
 
       return image;
-   } // drawActiveTwinTNotch(String, String, String, String, String, String)
+   } // drawActiveTwinTNotch()
 
    /**
     * Draws a band-stop filter as a buffered RC low-pass and a buffered RC
     * high-pass in parallel. Each branch output goes through RS into the
     * summing node of an inverting summer whose feedback resistor is also RS.
     * The summer's + input is grounded and its - input is drawn on top.
+    * Parts are named RL, CL, RH, CH, and RS. No numeric values are drawn.
     *
-    * @param rlLabel text drawn at the low-pass series resistor; must not be null
-    * @param clLabel text drawn at the low-pass shunt capacitor; must not be null
-    * @param rhLabel text drawn at the high-pass shunt resistor; must not be null
-    * @param chLabel text drawn at the high-pass series capacitor; must not be null
-    * @param rsLabel text drawn at all three summing resistors; must not be null
     * @return the finished schematic image
-    * @throws IllegalArgumentException if any label is null
     */
-   public static BufferedImage drawParallelLowHighPassBandStop(String rlLabel,
-      String clLabel, String rhLabel, String chLabel, String rsLabel)
+   public static BufferedImage drawParallelLowHighPassBandStop()
    {
-      if (rlLabel == null || clLabel == null || rhLabel == null
-         || chLabel == null || rsLabel == null)
-      {
-         throw new IllegalArgumentException(
-            "Resistor and capacitor labels are required");
-      } // if (rlLabel == null || clLabel == null || rhLabel == null ...)
-
       int upperOffset = (int) (FILTER_OP_AMP_HEIGHT * OP_AMP_UPPER_INPUT_RATIO);
       int lowerOffset = (int) (FILTER_OP_AMP_HEIGHT * OP_AMP_LOWER_INPUT_RATIO);
       int outputOffset = (int) (FILTER_OP_AMP_HEIGHT / HALF_TURN);
@@ -1753,20 +1724,19 @@ public final class CircuitGraphics
          writeText(graphics, PARALLEL_BRANCH_LABEL_X, PARALLEL_HIGH_LABEL_Y,
             "High-pass branch: cutoff fH");
          writeText(graphics, PARALLEL_SERIES_X + FILTER_R_LABEL_DX,
-            PARALLEL_LOW_Y - FILTER_LABEL_GAP, "RL = " + rlLabel);
+            PARALLEL_LOW_Y - FILTER_LABEL_GAP, "RL");
          writeText(graphics, PARALLEL_JUNCTION_X + FILTER_C_LABEL_GAP,
-            PARALLEL_LOW_Y + FILTER_C_LABEL_DY, "CL = " + clLabel);
+            PARALLEL_LOW_Y + FILTER_C_LABEL_DY, "CL");
          writeText(graphics, PARALLEL_SERIES_X + FILTER_R_LABEL_DX,
-            PARALLEL_HIGH_Y - FILTER_LABEL_GAP, "CH = " + chLabel);
+            PARALLEL_HIGH_Y - FILTER_LABEL_GAP, "CH");
          writeText(graphics, PARALLEL_JUNCTION_X + FILTER_C_LABEL_GAP,
-            PARALLEL_HIGH_Y + RESISTOR_LENGTH / 2 + FILTER_VOUT_TEXT_DY,
-            "RH = " + rhLabel);
+            PARALLEL_HIGH_Y + RESISTOR_LENGTH / 2 + FILTER_VOUT_TEXT_DY, "RH");
          writeText(graphics, PARALLEL_RS_X + FILTER_R_LABEL_DX,
-            lowOutputY - FILTER_LABEL_GAP, "RS = " + rsLabel);
+            lowOutputY - FILTER_LABEL_GAP, "RS");
          writeText(graphics, PARALLEL_RS_X + FILTER_R_LABEL_DX,
-            highOutputY - FILTER_LABEL_GAP, "RS = " + rsLabel);
+            highOutputY - FILTER_LABEL_GAP, "RS");
          writeText(graphics, PARALLEL_FEEDBACK_RS_X + FILTER_R_LABEL_DX,
-            PARALLEL_SUM_TOP_Y - FILTER_LABEL_GAP, "RS = " + rsLabel);
+            PARALLEL_SUM_TOP_Y - FILTER_LABEL_GAP, "RS");
          writeText(graphics, PARALLEL_OP_AMP_X + OP_AMP_NAME_DX,
             lowOutputY + OP_AMP_NAME_DY, "U1");
          writeText(graphics, PARALLEL_OP_AMP_X + OP_AMP_NAME_DX,
@@ -1782,31 +1752,20 @@ public final class CircuitGraphics
       } // finally
 
       return image;
-   } // drawParallelLowHighPassBandStop(String, String, String, String, String)
+   } // drawParallelLowHighPassBandStop()
 
    /**
     * Draws a band-stop filter as the input minus a band-pass. A buffered RC
     * high-pass feeds an RC low-pass buffered by U2 with a closed-loop gain of
     * 2 (two equal RG resistors). U3 is a difference amplifier with four equal
     * RD resistors: the band-pass output VBP enters the - input and the input
-    * enters the + input, so Vout = Vin - VBP.
+    * enters the + input, so Vout = Vin - VBP. Parts are named R, C, RG, and RD.
+    * No numeric values are drawn.
     *
-    * @param rLabel text drawn at both band-pass resistors; must not be null
-    * @param cLabel text drawn at both band-pass capacitors; must not be null
-    * @param rgLabel text drawn at both U2 gain resistors; must not be null
-    * @param rdLabel text drawn at all four difference resistors; must not be null
     * @return the finished schematic image
-    * @throws IllegalArgumentException if any label is null
     */
-   public static BufferedImage drawInputMinusBandPassBandStop(String rLabel,
-      String cLabel, String rgLabel, String rdLabel)
+   public static BufferedImage drawInputMinusBandPassBandStop()
    {
-      if (rLabel == null || cLabel == null || rgLabel == null || rdLabel == null)
-      {
-         throw new IllegalArgumentException(
-            "Resistor and capacitor labels are required");
-      } // if (rLabel == null || cLabel == null || rgLabel == null || rdLabel == null)
-
       int upperOffset = (int) (FILTER_OP_AMP_HEIGHT * OP_AMP_UPPER_INPUT_RATIO);
       int lowerOffset = (int) (FILTER_OP_AMP_HEIGHT * OP_AMP_LOWER_INPUT_RATIO);
       int outputOffset = (int) (FILTER_OP_AMP_HEIGHT / HALF_TURN);
@@ -1938,34 +1897,32 @@ public final class CircuitGraphics
 
          writeText(graphics, FILTER_VIN_TEXT_X, FILTER_VIN_TEXT_Y, "Vin");
          writeText(graphics, SUBTRACT_C_X + FILTER_R_LABEL_DX,
-            FILTER_SIGNAL_Y - FILTER_LABEL_GAP, "C = " + cLabel);
+            FILTER_SIGNAL_Y - FILTER_LABEL_GAP, "C");
          writeText(graphics, SUBTRACT_HIGH_JUNCTION_X + FILTER_C_LABEL_GAP,
-            FILTER_SIGNAL_Y + RESISTOR_LENGTH / 2 + FILTER_VOUT_TEXT_DY, "R = " + rLabel);
+            FILTER_SIGNAL_Y + RESISTOR_LENGTH / 2 + FILTER_VOUT_TEXT_DY, "R");
          writeText(graphics, SUBTRACT_LINK_X + SUBTRACT_V1_LABEL_DX,
             FILTER_SIGNAL_Y - SUBTRACT_V1_LABEL_RAISE, "V1");
          writeText(graphics, SUBTRACT_R_X + FILTER_R_LABEL_DX,
-            FILTER_SIGNAL_Y - FILTER_LABEL_GAP, "R = " + rLabel);
+            FILTER_SIGNAL_Y - FILTER_LABEL_GAP, "R");
          writeText(graphics, SUBTRACT_LOW_JUNCTION_X + FILTER_C_LABEL_GAP,
-            FILTER_SIGNAL_Y + FILTER_C_LABEL_DY, "C = " + cLabel);
+            FILTER_SIGNAL_Y + FILTER_C_LABEL_DY, "C");
          writeText(graphics, SUBTRACT_RG_X + FILTER_R_LABEL_DX,
-            SUBTRACT_DIVIDER_Y - FILTER_LABEL_GAP, "RG = " + rgLabel);
+            SUBTRACT_DIVIDER_Y - FILTER_LABEL_GAP, "RG");
          writeText(graphics, SUBTRACT_DIVIDER_X + FILTER_C_LABEL_GAP,
-            SUBTRACT_DIVIDER_Y + RESISTOR_LENGTH / 2 + FILTER_VOUT_TEXT_DY,
-            "RG = " + rgLabel);
+            SUBTRACT_DIVIDER_Y + RESISTOR_LENGTH / 2 + FILTER_VOUT_TEXT_DY, "RG");
          writeText(graphics, SUBTRACT_VBP_X + SUBTRACT_VBP_LABEL_DX,
             SUBTRACT_VBP_LABEL_Y, "VBP");
          writeText(graphics, SUBTRACT_GAIN_NOTE_X, SUBTRACT_GAIN_NOTE_Y,
             SUBTRACT_GAIN_NOTE);
          writeText(graphics, SUBTRACT_RC_NOTE_X, SUBTRACT_RC_NOTE_Y, SUBTRACT_RC_NOTE);
          writeText(graphics, SUBTRACT_RD_X + FILTER_R_LABEL_DX,
-            u3MinusY - FILTER_LABEL_GAP, "RD = " + rdLabel);
+            u3MinusY - FILTER_LABEL_GAP, "RD");
          writeText(graphics, SUBTRACT_FEEDBACK_RD_X + FILTER_R_LABEL_DX,
-            SUBTRACT_FEEDBACK_Y - FILTER_LABEL_GAP, "RD = " + rdLabel);
+            SUBTRACT_FEEDBACK_Y - FILTER_LABEL_GAP, "RD");
          writeText(graphics, SUBTRACT_RD_X + FILTER_R_LABEL_DX,
-            SUBTRACT_PLUS_Y - FILTER_LABEL_GAP, "RD = " + rdLabel);
+            SUBTRACT_PLUS_Y - FILTER_LABEL_GAP, "RD");
          writeText(graphics, SUBTRACT_PLUS_NODE_X + FILTER_C_LABEL_GAP,
-            SUBTRACT_PLUS_Y + RESISTOR_LENGTH / 2 + FILTER_VOUT_TEXT_DY,
-            "RD = " + rdLabel);
+            SUBTRACT_PLUS_Y + RESISTOR_LENGTH / 2 + FILTER_VOUT_TEXT_DY, "RD");
          writeText(graphics, SUBTRACT_U1_X + OP_AMP_NAME_DX,
             outputY + OP_AMP_NAME_DY, "U1");
          writeText(graphics, SUBTRACT_U2_X + OP_AMP_NAME_DX,
@@ -1981,7 +1938,7 @@ public final class CircuitGraphics
       } // finally
 
       return image;
-   } // drawInputMinusBandPassBandStop(String, String, String, String)
+   } // drawInputMinusBandPassBandStop()
 
    /**
     * Creates a child drawing context translated to a component origin and
