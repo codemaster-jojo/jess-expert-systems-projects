@@ -30,6 +30,8 @@
  * drawSecondOrderButterworthHighPassCascade - Draws two unity-gain high-pass stages in series.
  * drawSecondOrderButterworthHighPassSallenKey - Draws the unity-gain Sallen-Key high-pass.
  * drawActiveTwinTNotch - Draws the buffered twin-T notch with an output-fed reference node.
+ * drawSallenKeyBandPass - Draws a Sallen-Key band-pass using its RC feedback network.
+ * drawBandPassHighPassLowPassCascade - Draws buffered RC high-pass and low-pass stages in series.
  * drawParallelLowHighPassBandStop - Draws buffered low-pass and high-pass branches into an
  *                                   inverting summer.
  * drawInputMinusBandPassBandStop - Draws a buffered band-pass subtracted from the input.
@@ -161,6 +163,50 @@ public final class CircuitGraphics
       "Second-order Butterworth low-pass filter (Sallen-Key):";
    private static final String SALLEN_KEY_HIGH_PASS_TITLE =
       "Second-order Butterworth high-pass filter (Sallen-Key):";
+
+   private static final int BANDPASS_IMAGE_WIDTH = 1100;
+   private static final int BANDPASS_IMAGE_HEIGHT = 430;
+   private static final int BANDPASS_BORDER_WIDTH = 1076;
+   private static final int BANDPASS_BORDER_HEIGHT = 370;
+   private static final int BANDPASS_SIGNAL_Y = 170;
+   private static final int BANDPASS_VIN_X = 70;
+   private static final int BANDPASS_R1_X = 110;
+   private static final int BANDPASS_NODE_A_X = 250;
+   private static final int BANDPASS_C1_X = 280;
+   private static final int BANDPASS_NODE_B_X = 410;
+   private static final int BANDPASS_C2_X = 455;
+   private static final int BANDPASS_R3_X = 530;
+   private static final int BANDPASS_SALLEN_OP_AMP_X = 630;
+   private static final int BANDPASS_OUTPUT_NODE_X = 850;
+   private static final int BANDPASS_DIVIDER_X = 940;
+   private static final int BANDPASS_R2_Y = 90;
+   private static final int BANDPASS_R2_X = 310;
+   private static final int BANDPASS_SHUNT_GROUND_Y = 266;
+   private static final int BANDPASS_FEEDBACK_NODE_Y = 250;
+   private static final int BANDPASS_RF_START_Y = 180;
+   private static final int BANDPASS_RG_START_Y = 260;
+   private static final int BANDPASS_GROUND_Y = 356;
+   private static final String BANDPASS_SALLEN_TITLE =
+      "Sallen-Key band-pass filter:";
+
+   private static final int BANDPASS_CASCADE_IMAGE_WIDTH = 1240;
+   private static final int BANDPASS_CASCADE_IMAGE_HEIGHT = 390;
+   private static final int BANDPASS_CASCADE_BORDER_WIDTH = 1216;
+   private static final int BANDPASS_CASCADE_BORDER_HEIGHT = 330;
+   private static final int BANDPASS_CASCADE_SIGNAL_Y = 185;
+   private static final int BANDPASS_CASCADE_VIN_X = 70;
+   private static final int BANDPASS_CASCADE_C1_X = 120;
+   private static final int BANDPASS_CASCADE_HP_NODE_X = 270;
+   private static final int BANDPASS_CASCADE_HP_OP_AMP_X = 355;
+   private static final int BANDPASS_CASCADE_HP_OUTPUT_X = 500;
+   private static final int BANDPASS_CASCADE_R2_X = 540;
+   private static final int BANDPASS_CASCADE_LP_NODE_X = 700;
+   private static final int BANDPASS_CASCADE_LP_OP_AMP_X = 798;
+   private static final int BANDPASS_CASCADE_LP_OUTPUT_X = 960;
+   private static final int BANDPASS_CASCADE_VOUT_X = 1100;
+   private static final int BANDPASS_CASCADE_FEEDBACK_Y = 66;
+   private static final String BANDPASS_CASCADE_TITLE =
+      "Band-pass filter (cascaded high-pass and low-pass stages):";
 
    private static final int WIRE_HOP_RADIUS = 6;
    private static final double WIRE_HOP_START_DEGREES = 180.0;
@@ -1470,6 +1516,277 @@ public final class CircuitGraphics
 
       return image;
    } // drawSecondOrderButterworthHighPassSallenKey(String, String, String, String)
+
+   /**
+    * Draws a Sallen-Key band-pass filter using the standard VCVS form. R1 and
+    * C1 form the input path, R2 feeds the output back to the R1-C1 junction,
+    * and C2 and R3 shunt the non-inverting input node to ground. Rf and Rg set
+    * the op-amp's non-inverting gain. Component values are shown symbolically.
+    *
+    * @return the finished schematic image
+    */
+   public static BufferedImage drawSallenKeyBandPass()
+   {
+      int upperOffset = (int) (FILTER_OP_AMP_HEIGHT * OP_AMP_UPPER_INPUT_RATIO);
+      int lowerOffset = (int) (FILTER_OP_AMP_HEIGHT * OP_AMP_LOWER_INPUT_RATIO);
+      int outputOffset = (int) (FILTER_OP_AMP_HEIGHT / HALF_TURN);
+      int opAmpY = BANDPASS_SIGNAL_Y - lowerOffset;
+      int minusY = opAmpY + upperOffset;
+      int outputY = opAmpY + outputOffset;
+      int plusX = BANDPASS_SALLEN_OP_AMP_X - OP_AMP_LEAD_LENGTH;
+      int outputLeadX = BANDPASS_SALLEN_OP_AMP_X + FILTER_OP_AMP_WIDTH
+         + OP_AMP_LEAD_LENGTH;
+      int r1End = BANDPASS_R1_X + RESISTOR_LENGTH;
+      int r2End = BANDPASS_R2_X + RESISTOR_LENGTH;
+      int c1End = BANDPASS_C1_X + CAPACITOR_LENGTH;
+      int c2EndY = BANDPASS_SIGNAL_Y + CAPACITOR_LENGTH;
+      int r3EndY = BANDPASS_SIGNAL_Y + RESISTOR_LENGTH;
+      int rfEndY = BANDPASS_RF_START_Y + RESISTOR_LENGTH;
+      int rgEndY = BANDPASS_RG_START_Y + RESISTOR_LENGTH;
+
+      BufferedImage image = new BufferedImage(BANDPASS_IMAGE_WIDTH,
+         BANDPASS_IMAGE_HEIGHT, BufferedImage.TYPE_INT_ARGB);
+      Graphics2D graphics = image.createGraphics();
+      try
+      {
+         prepareSchematic(graphics, BANDPASS_IMAGE_WIDTH, BANDPASS_IMAGE_HEIGHT);
+         setLabelFont(graphics, Font.BOLD, FILTER_TITLE_SIZE);
+         writeText(graphics, FILTER_TITLE_X, FILTER_TITLE_Y, BANDPASS_SALLEN_TITLE);
+         setDrawColor(graphics, Color.LIGHT_GRAY);
+         drawRoundedBorder(graphics, FILTER_BORDER_X, FILTER_BORDER_Y,
+            BANDPASS_BORDER_WIDTH, BANDPASS_BORDER_HEIGHT, FILTER_BORDER_ARC);
+
+         setDrawColor(graphics, Color.WHITE);
+         setLabelFont(graphics, Font.PLAIN, FILTER_LABEL_SIZE);
+         drawWire(graphics, BANDPASS_VIN_X, BANDPASS_SIGNAL_Y,
+            BANDPASS_R1_X, BANDPASS_SIGNAL_Y);
+         drawResistor(graphics, BANDPASS_R1_X, BANDPASS_SIGNAL_Y, Direction.RIGHT);
+         drawWire(graphics, r1End, BANDPASS_SIGNAL_Y,
+            BANDPASS_NODE_A_X, BANDPASS_SIGNAL_Y);
+         drawWire(graphics, BANDPASS_NODE_A_X, BANDPASS_SIGNAL_Y,
+            BANDPASS_C1_X, BANDPASS_SIGNAL_Y);
+         drawCapacitor(graphics, BANDPASS_C1_X, BANDPASS_SIGNAL_Y, Direction.RIGHT);
+         drawWire(graphics, c1End, BANDPASS_SIGNAL_Y,
+            BANDPASS_NODE_B_X, BANDPASS_SIGNAL_Y);
+         drawWire(graphics, BANDPASS_NODE_B_X, BANDPASS_SIGNAL_Y,
+            plusX, BANDPASS_SIGNAL_Y);
+
+         drawWire(graphics, BANDPASS_NODE_A_X, BANDPASS_SIGNAL_Y,
+            BANDPASS_NODE_A_X, BANDPASS_R2_Y);
+         drawWire(graphics, BANDPASS_NODE_A_X, BANDPASS_R2_Y,
+            BANDPASS_R2_X, BANDPASS_R2_Y);
+         drawResistor(graphics, BANDPASS_R2_X, BANDPASS_R2_Y, Direction.RIGHT);
+         drawWire(graphics, r2End, BANDPASS_R2_Y,
+            BANDPASS_OUTPUT_NODE_X, BANDPASS_R2_Y);
+         drawWire(graphics, BANDPASS_OUTPUT_NODE_X, BANDPASS_R2_Y,
+            BANDPASS_OUTPUT_NODE_X, outputY);
+
+         drawCapacitor(graphics, BANDPASS_C2_X, BANDPASS_SIGNAL_Y, Direction.DOWN);
+         drawWire(graphics, BANDPASS_C2_X, c2EndY,
+            BANDPASS_C2_X, BANDPASS_SHUNT_GROUND_Y);
+         drawGround(graphics, BANDPASS_C2_X, BANDPASS_SHUNT_GROUND_Y);
+         drawResistor(graphics, BANDPASS_R3_X, BANDPASS_SIGNAL_Y, Direction.DOWN);
+         drawWire(graphics, BANDPASS_R3_X, r3EndY,
+            BANDPASS_R3_X, BANDPASS_SHUNT_GROUND_Y);
+         drawGround(graphics, BANDPASS_R3_X, BANDPASS_SHUNT_GROUND_Y);
+
+         drawOpAmp(graphics, BANDPASS_SALLEN_OP_AMP_X, opAmpY, Direction.RIGHT,
+            FILTER_OP_AMP_WIDTH, FILTER_OP_AMP_HEIGHT);
+         drawWire(graphics, outputLeadX, outputY,
+            BANDPASS_OUTPUT_NODE_X, outputY);
+         drawWire(graphics, BANDPASS_OUTPUT_NODE_X, outputY,
+            FILTER_VOUT_END_X, outputY);
+         drawWire(graphics, BANDPASS_OUTPUT_NODE_X, outputY,
+            BANDPASS_DIVIDER_X, outputY);
+         drawWire(graphics, BANDPASS_DIVIDER_X, outputY,
+            BANDPASS_DIVIDER_X, BANDPASS_RF_START_Y);
+         drawResistor(graphics, BANDPASS_DIVIDER_X,
+            BANDPASS_RF_START_Y, Direction.DOWN);
+         drawWire(graphics, BANDPASS_DIVIDER_X, rfEndY,
+            BANDPASS_DIVIDER_X, BANDPASS_FEEDBACK_NODE_Y);
+         drawWire(graphics, BANDPASS_DIVIDER_X, BANDPASS_FEEDBACK_NODE_Y,
+            BANDPASS_DIVIDER_X, BANDPASS_RG_START_Y);
+         drawResistor(graphics, BANDPASS_DIVIDER_X,
+            BANDPASS_RG_START_Y, Direction.DOWN);
+         drawWire(graphics, BANDPASS_DIVIDER_X, rgEndY,
+            BANDPASS_DIVIDER_X, BANDPASS_GROUND_Y);
+         drawGround(graphics, BANDPASS_DIVIDER_X, BANDPASS_GROUND_Y);
+
+         drawWire(graphics, plusX, minusY,
+            BANDPASS_DIVIDER_X + FILTER_NODE_DIAMETER, minusY);
+         drawWire(graphics, BANDPASS_DIVIDER_X + FILTER_NODE_DIAMETER, minusY,
+            BANDPASS_DIVIDER_X + FILTER_NODE_DIAMETER,
+            BANDPASS_FEEDBACK_NODE_Y);
+         drawWire(graphics, BANDPASS_DIVIDER_X + FILTER_NODE_DIAMETER, BANDPASS_FEEDBACK_NODE_Y,
+            BANDPASS_DIVIDER_X, BANDPASS_FEEDBACK_NODE_Y);
+
+         drawNode(graphics, BANDPASS_NODE_A_X, BANDPASS_SIGNAL_Y, FILTER_NODE_DIAMETER);
+         drawNode(graphics, BANDPASS_NODE_B_X, BANDPASS_SIGNAL_Y, FILTER_NODE_DIAMETER);
+         drawNode(graphics, BANDPASS_C2_X, BANDPASS_SIGNAL_Y, FILTER_NODE_DIAMETER);
+         drawNode(graphics, BANDPASS_R3_X, BANDPASS_SIGNAL_Y, FILTER_NODE_DIAMETER);
+         drawNode(graphics, BANDPASS_OUTPUT_NODE_X, outputY, FILTER_NODE_DIAMETER);
+         drawNode(graphics, BANDPASS_DIVIDER_X, BANDPASS_FEEDBACK_NODE_Y,
+            FILTER_NODE_DIAMETER);
+         writeText(graphics, FILTER_VIN_TEXT_X, FILTER_VIN_TEXT_Y, "Vin");
+         writeText(graphics, BANDPASS_R1_X + FILTER_R_LABEL_DX,
+            BANDPASS_SIGNAL_Y - FILTER_LABEL_GAP, "R1");
+         writeText(graphics, BANDPASS_C1_X + FILTER_R_LABEL_DX,
+            BANDPASS_SIGNAL_Y - FILTER_LABEL_GAP, "C1");
+         writeText(graphics, BANDPASS_R2_X + FILTER_R_LABEL_DX,
+            BANDPASS_R2_Y - FILTER_LABEL_GAP, "R2");
+         writeText(graphics, BANDPASS_C2_X + FILTER_C_LABEL_GAP,
+            BANDPASS_SIGNAL_Y + (int) (CAPACITOR_LENGTH / HALF_TURN), "C2");
+         writeText(graphics, BANDPASS_R3_X + FILTER_C_LABEL_GAP,
+            BANDPASS_SIGNAL_Y + (int) (RESISTOR_LENGTH / HALF_TURN), "R3");
+         writeText(graphics, BANDPASS_DIVIDER_X + FILTER_C_LABEL_GAP,
+            BANDPASS_RF_START_Y + (int) (RESISTOR_LENGTH / HALF_TURN), "Rf");
+         writeText(graphics, BANDPASS_DIVIDER_X + FILTER_C_LABEL_GAP,
+            BANDPASS_RG_START_Y + (int) (RESISTOR_LENGTH / HALF_TURN), "Rg");
+         writeText(graphics, FILTER_VOUT_END_X + FILTER_VOUT_TEXT_GAP,
+            outputY + FILTER_VOUT_TEXT_DY, "Vout");
+      }
+      finally
+      {
+         graphics.dispose();
+      } // finally
+
+      return image;
+   } // drawSallenKeyBandPass()
+
+   /**
+    * Draws a band-pass as a first-order RC high-pass followed by a buffer and
+    * a first-order RC low-pass followed by a second buffer. The first stage
+    * uses C1 in series and R1 to ground; the second uses R2 in series and C2
+    * to ground. The buffers isolate the RC stages. Values are symbolic.
+    *
+    * @return the finished schematic image
+    */
+   public static BufferedImage drawBandPassHighPassLowPassCascade()
+   {
+      int upperOffset = (int) (FILTER_OP_AMP_HEIGHT * OP_AMP_UPPER_INPUT_RATIO);
+      int lowerOffset = (int) (FILTER_OP_AMP_HEIGHT * OP_AMP_LOWER_INPUT_RATIO);
+      int outputOffset = (int) (FILTER_OP_AMP_HEIGHT / HALF_TURN);
+      int highOpAmpY = BANDPASS_CASCADE_SIGNAL_Y - lowerOffset;
+      int highMinusY = highOpAmpY + upperOffset;
+      int highOutputY = highOpAmpY + outputOffset;
+      int lowSignalY = highOutputY;
+      int lowOpAmpY = lowSignalY - lowerOffset;
+      int lowMinusY = lowOpAmpY + upperOffset;
+      int lowOutputY = lowOpAmpY + outputOffset;
+      int highPlusX = BANDPASS_CASCADE_HP_OP_AMP_X - OP_AMP_LEAD_LENGTH;
+      int highOutputLeadX = BANDPASS_CASCADE_HP_OP_AMP_X
+         + FILTER_OP_AMP_WIDTH + OP_AMP_LEAD_LENGTH;
+      int lowPlusX = BANDPASS_CASCADE_LP_OP_AMP_X - OP_AMP_LEAD_LENGTH;
+      int lowOutputLeadX = BANDPASS_CASCADE_LP_OP_AMP_X
+         + FILTER_OP_AMP_WIDTH + OP_AMP_LEAD_LENGTH;
+      int c1End = BANDPASS_CASCADE_C1_X + CAPACITOR_LENGTH;
+      int r1EndY = BANDPASS_CASCADE_SIGNAL_Y + RESISTOR_LENGTH;
+      int c2EndY = lowSignalY + CAPACITOR_LENGTH;
+      int highGroundY = r1EndY + FILTER_GROUND_DROP;
+      int lowGroundY = c2EndY + FILTER_GROUND_DROP;
+
+      BufferedImage image = new BufferedImage(BANDPASS_CASCADE_IMAGE_WIDTH,
+         BANDPASS_CASCADE_IMAGE_HEIGHT, BufferedImage.TYPE_INT_ARGB);
+      Graphics2D graphics = image.createGraphics();
+      try
+      {
+         prepareSchematic(graphics, BANDPASS_CASCADE_IMAGE_WIDTH,
+            BANDPASS_CASCADE_IMAGE_HEIGHT);
+         setLabelFont(graphics, Font.BOLD, FILTER_TITLE_SIZE);
+         writeText(graphics, FILTER_TITLE_X, FILTER_TITLE_Y,
+            BANDPASS_CASCADE_TITLE);
+         setDrawColor(graphics, Color.LIGHT_GRAY);
+         drawRoundedBorder(graphics, FILTER_BORDER_X, FILTER_BORDER_Y,
+            BANDPASS_CASCADE_BORDER_WIDTH, BANDPASS_CASCADE_BORDER_HEIGHT,
+            FILTER_BORDER_ARC);
+
+         setDrawColor(graphics, Color.WHITE);
+         setLabelFont(graphics, Font.PLAIN, FILTER_LABEL_SIZE);
+         drawWire(graphics, BANDPASS_CASCADE_VIN_X, BANDPASS_CASCADE_SIGNAL_Y,
+            BANDPASS_CASCADE_C1_X, BANDPASS_CASCADE_SIGNAL_Y);
+         drawCapacitor(graphics, BANDPASS_CASCADE_C1_X,
+            BANDPASS_CASCADE_SIGNAL_Y, Direction.RIGHT);
+         drawWire(graphics, c1End, BANDPASS_CASCADE_SIGNAL_Y,
+            BANDPASS_CASCADE_HP_NODE_X, BANDPASS_CASCADE_SIGNAL_Y);
+         drawWire(graphics, BANDPASS_CASCADE_HP_NODE_X,
+            BANDPASS_CASCADE_SIGNAL_Y, highPlusX, BANDPASS_CASCADE_SIGNAL_Y);
+         drawResistor(graphics, BANDPASS_CASCADE_HP_NODE_X,
+            BANDPASS_CASCADE_SIGNAL_Y, Direction.DOWN);
+         drawWire(graphics, BANDPASS_CASCADE_HP_NODE_X, r1EndY,
+            BANDPASS_CASCADE_HP_NODE_X, highGroundY);
+         drawGround(graphics, BANDPASS_CASCADE_HP_NODE_X, highGroundY);
+
+         drawOpAmp(graphics, BANDPASS_CASCADE_HP_OP_AMP_X, highOpAmpY,
+            Direction.RIGHT, FILTER_OP_AMP_WIDTH, FILTER_OP_AMP_HEIGHT);
+         drawWire(graphics, highOutputLeadX, highOutputY,
+            BANDPASS_CASCADE_HP_OUTPUT_X, highOutputY);
+         drawWire(graphics, BANDPASS_CASCADE_HP_OUTPUT_X, highOutputY,
+            BANDPASS_CASCADE_R2_X, highOutputY);
+         drawWire(graphics, BANDPASS_CASCADE_HP_OUTPUT_X, highOutputY,
+            BANDPASS_CASCADE_HP_OUTPUT_X, BANDPASS_CASCADE_FEEDBACK_Y);
+         drawWire(graphics, BANDPASS_CASCADE_HP_OUTPUT_X,
+            BANDPASS_CASCADE_FEEDBACK_Y,
+            highPlusX, BANDPASS_CASCADE_FEEDBACK_Y);
+         drawWire(graphics, highPlusX, BANDPASS_CASCADE_FEEDBACK_Y,
+            highPlusX, highMinusY);
+
+         drawResistor(graphics, BANDPASS_CASCADE_R2_X, lowSignalY,
+            Direction.RIGHT);
+         drawWire(graphics, BANDPASS_CASCADE_R2_X + RESISTOR_LENGTH,
+            lowSignalY, BANDPASS_CASCADE_LP_NODE_X, lowSignalY);
+         drawWire(graphics, BANDPASS_CASCADE_LP_NODE_X, lowSignalY,
+            lowPlusX, lowSignalY);
+         drawCapacitor(graphics, BANDPASS_CASCADE_LP_NODE_X, lowSignalY,
+            Direction.DOWN);
+         drawWire(graphics, BANDPASS_CASCADE_LP_NODE_X, c2EndY,
+            BANDPASS_CASCADE_LP_NODE_X, lowGroundY);
+         drawGround(graphics, BANDPASS_CASCADE_LP_NODE_X, lowGroundY);
+
+         drawOpAmp(graphics, BANDPASS_CASCADE_LP_OP_AMP_X, lowOpAmpY,
+            Direction.RIGHT, FILTER_OP_AMP_WIDTH, FILTER_OP_AMP_HEIGHT);
+         drawWire(graphics, lowOutputLeadX, lowOutputY,
+            BANDPASS_CASCADE_VOUT_X, lowOutputY);
+         drawWire(graphics, BANDPASS_CASCADE_VOUT_X, lowOutputY,
+            BANDPASS_CASCADE_VOUT_X, BANDPASS_CASCADE_FEEDBACK_Y);
+         drawWire(graphics, BANDPASS_CASCADE_VOUT_X,
+            BANDPASS_CASCADE_FEEDBACK_Y,
+            lowPlusX, BANDPASS_CASCADE_FEEDBACK_Y);
+         drawWire(graphics, lowPlusX, BANDPASS_CASCADE_FEEDBACK_Y,
+            lowPlusX, lowMinusY);
+         drawWire(graphics, BANDPASS_CASCADE_VOUT_X, lowOutputY,
+            BANDPASS_CASCADE_VOUT_X + FILTER_VOUT_TEXT_GAP, lowOutputY);
+
+         drawNode(graphics, BANDPASS_CASCADE_HP_NODE_X,
+            BANDPASS_CASCADE_SIGNAL_Y, FILTER_NODE_DIAMETER);
+         drawNode(graphics, BANDPASS_CASCADE_HP_OUTPUT_X, highOutputY,
+            FILTER_NODE_DIAMETER);
+         drawNode(graphics, BANDPASS_CASCADE_LP_NODE_X, lowSignalY,
+            FILTER_NODE_DIAMETER);
+         drawNode(graphics, BANDPASS_CASCADE_VOUT_X, lowOutputY,
+            FILTER_NODE_DIAMETER);
+         writeText(graphics, FILTER_VIN_TEXT_X, FILTER_VIN_TEXT_Y, "Vin");
+         writeText(graphics, BANDPASS_CASCADE_C1_X + FILTER_R_LABEL_DX,
+            BANDPASS_CASCADE_SIGNAL_Y - FILTER_LABEL_GAP, "C1");
+         writeText(graphics, BANDPASS_CASCADE_HP_NODE_X + FILTER_C_LABEL_GAP,
+            BANDPASS_CASCADE_SIGNAL_Y + (int) (RESISTOR_LENGTH / HALF_TURN), "R1");
+         writeText(graphics, BANDPASS_CASCADE_R2_X + FILTER_R_LABEL_DX,
+            lowSignalY - FILTER_LABEL_GAP, "R2");
+         writeText(graphics, BANDPASS_CASCADE_LP_NODE_X + FILTER_C_LABEL_GAP,
+            lowSignalY + (int) (CAPACITOR_LENGTH / HALF_TURN), "C2");
+         writeText(graphics, BANDPASS_CASCADE_HP_OP_AMP_X + OP_AMP_NAME_DX,
+            highOutputY + OP_AMP_NAME_DY, "U1");
+         writeText(graphics, BANDPASS_CASCADE_LP_OP_AMP_X + OP_AMP_NAME_DX,
+            lowOutputY + OP_AMP_NAME_DY, "U2");
+         writeText(graphics, BANDPASS_CASCADE_VOUT_X + FILTER_VOUT_TEXT_GAP,
+            lowOutputY + FILTER_VOUT_TEXT_DY, "Vout");
+      }
+      finally
+      {
+         graphics.dispose();
+      } // finally
+
+      return image;
+   } // drawBandPassHighPassLowPassCascade()
 
    /**
     * Draws an active twin-T notch. The top T is C, C with R/2 to the reference

@@ -80,6 +80,7 @@
 (do-backward-chaining shape) ; either cascading or Sallen-Key
 (do-backward-chaining fewerThanThreeOpAmps)
 (do-backward-chaining wideStopBand)
+(do-backward-chaining BPShape)
 
 /*
 ** =================================================
@@ -99,12 +100,20 @@
 /*
 ** These rules are the backward chaining rules. They determine the attributes necessary 
 */
-(defrule needLowPass "checks if user wants a low-pass filter"
-   (need-lowPass ?)
-   (not (lowPass ?))
+(defrule needBandStop "checks if user wants a band-stop filter"
+   (need-bandStop ?)
+   (not (bandStop ?))
 =>
-   (bind ?ans (askYNU "Do you want your active filter to attenuate high frequencies and keep low frequencies?"))
-   (assert (lowPass ?ans))
+   (bind ?ans (askYNU "Do you want your active filter to attenuate frequencies around a certain frequency and keep all others?"))
+   (assert (bandStop ?ans))
+)
+
+(defrule needBandPass "checks if user wants a band-pass filter"
+   (need-bandPass ?)
+   (not (bandPass ?))
+=>
+   (bind ?ans (askYNU "Do you want your active filter to keep frequencies around a certain frequency and attenuate all others?"))
+   (assert (bandPass ?ans))
 )
 
 (defrule needHighPass "checks if user wants a high-pass filter"
@@ -115,12 +124,12 @@
    (assert (highPass ?ans))
 )
 
-(defrule needBandStop "checks if user wants a band-stop filter"
-   (need-bandStop ?)
-   (not (bandStop ?))
+(defrule needLowPass "checks if user wants a low-pass filter"
+   (need-lowPass ?)
+   (not (lowPass ?))
 =>
-   (bind ?ans (askYNU "Do you want your active filter to attenuate frequencies around a certain frequency and keep all others?"))
-   (assert (bandStop ?ans))
+   (bind ?ans (askYNU "Do you want your active filter to attenuate high frequencies and keep low frequencies?"))
+   (assert (lowPass ?ans))
 )
 
 (defrule needFewerThanThreeOpAmps "checks if user has less than 3 op amps available"
@@ -219,6 +228,23 @@
       (assert (tryShapeAgain))
    ) ; if (= ?ans c)
 ) ; defrule needShape
+
+(defrule needBPShape "asks which band-pass circuit tradeoff the user prefers"
+   (need-BPShape ?)
+   (not (BPShape ?))
+   (bandPass y)
+=>
+   (bind ?ans (askOptions "Which band-pass circuit tradeoff do you prefer?
+   A. Two op-amps: costs more, but uses fewer RC parts and is less sensitive to their tolerances
+   B. One op-amp: costs less, but uses more RC parts and needs tighter component tolerances
+  " (create$ a b)))
+   (if (= ?ans a) then
+      (assert (BPShape cascading))
+   ) ; if (= ?ans a)
+   (if (= ?ans b) then
+      (assert (BPShape sallenKey))
+   ) ; if (= ?ans b)
+) ; defrule needBPShape
 
 (defrule askLowPassOrderSpecifications "collects low-pass values used to calculate filter order"
    (needOrderCalculation)
@@ -998,6 +1024,29 @@
    (print "The expert system does not support calculating RC values for this circuit, but the schematic is provided. " crlf)
    (bind ?schematic (call CircuitGraphics drawInputMinusBandPassBandStop))
       (showSchematic ?schematic "Input Minus Band-Pass (Band-Stop Filter)")
+      (assert (done))
+)
+
+/*
+** These are the supported bandpass filters.
+*/
+(defrule recommendCascadingBandPass "recommends a band-pass filter by cascading low- and high-pass filters"
+   (bandPass y)
+   (BPShape cascading)
+=>
+   (print "The expert system does not support calculating RC values for this circuit, but the schematic is provided. " crlf)
+   (bind ?schematic (call CircuitGraphics drawBandPassHighPassLowPassCascade))
+      (showSchematic ?schematic "Cascaded High-Pass and Low-Pass Filter (Band-Pass Filter)")
+      (assert (done))
+)
+
+(defrule recommendSallenKeyBandPass "recommends a Sallen-key band-pass filter"
+   (bandPass y)
+   (BPShape sallenKey)
+=>
+   (print "The expert system does not support calculating RC values for this circuit, but the schematic is provided. " crlf)
+   (bind ?schematic (call CircuitGraphics drawSallenKeyBandPass))
+      (showSchematic ?schematic "Sallen-Key Band-Pass Filter")
       (assert (done))
 )
 
